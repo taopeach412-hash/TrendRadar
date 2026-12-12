@@ -1,0 +1,37 @@
+name: R2 Cleanup
+
+# Daily cleanup of the Cloudflare R2 bucket used by TrendRadar.
+# Rules: drop objects older than 3 days, then cap total size at 6 GiB
+# (R2 free tier is 10 GB, leaving ~4 GB headroom).
+#
+# Runs at 22:00 UTC = 06:00 Asia/Shanghai next day.
+
+on:
+  schedule:
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install boto3
+        run: pip install boto3
+
+      - name: Run cleanup
+        env:
+          S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
+          S3_ENDPOINT_URL: ${{ secrets.S3_ENDPOINT_URL }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+        run: python scripts/r2_cleanup.py
